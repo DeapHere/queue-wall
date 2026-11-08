@@ -9,10 +9,14 @@ import queuewall.ThreadSafety;
 
 @Mixin(ChunkCache.class)
 public abstract class ChunkCacheMixin {
-    // population uses the static biome decorators and SandBlock.fallInstantly, so only one thread populates at a
-    // time. This includes the main thread, which can populate while worlds generate (generateWhilePlaying)
+    // generator threads populate in parallel, each with its own copies of the shared state (ThreadSafety). Only if
+    // those copies can't be made does population go one chunk at a time, the main thread included
     @Redirect(method = "populateChunk", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/chunk/ChunkSource;populateChunk(Lnet/minecraft/world/chunk/ChunkSource;II)V"))
     private void queuewall$populateOneAtATime(ChunkSource generator, ChunkSource source, int chunkX, int chunkZ) {
+        if (ThreadSafety.parallelPopulate()) {
+            generator.populateChunk(source, chunkX, chunkZ);
+            return;
+        }
         ThreadSafety.POPULATE.lock();
         try {
             generator.populateChunk(source, chunkX, chunkZ);

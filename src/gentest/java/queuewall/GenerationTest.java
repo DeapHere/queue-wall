@@ -61,9 +61,11 @@ public final class GenerationTest {
             for (int round = 0; round < ROUNDS; round++) {
                 ExecutorService pool = Executors.newFixedThreadPool(threads, r -> new GenThread(r, "gentest generator"));
                 Map<Long, Future<Long>> results = new LinkedHashMap<>();
+                Map<Long, QueuedWorld> made = new LinkedHashMap<>();
                 t = System.currentTimeMillis();
                 for (long seed : seeds) {
                     QueuedWorld q = new QueuedWorld("gentest-q" + round + "-" + seed, seed);
+                    made.put(seed, q);
                     results.put(seed, pool.submit(() -> {
                         q.generate(mc, mc.getWorldStorageSource(), queue);
                         if (!q.isReady()) throw new IllegalStateException(q.folder + " ended " + q.state);
@@ -75,7 +77,7 @@ public final class GenerationTest {
                     try {
                         if (!e.getValue().get().equals(reference.get(e.getKey()))) {
                             bad++;
-                            log("MISMATCH seed " + e.getKey());
+                            log("MISMATCH seed " + e.getKey() + ": " + diff(e.getKey(), made.get(e.getKey()).world));
                         }
                     } catch (Exception ex) {
                         bad++;
@@ -136,6 +138,26 @@ public final class GenerationTest {
         }
         mc.setWorld(null);
         return h;
+    }
+
+    /** How a world differs from the reference's last snapshot of the same seed: the count and the first few blocks. */
+    private static String diff(long seed, World w) {
+        int[] ref = snapshots.get(seed);
+        if (ref == null || ref.length == 0) return "no snapshot to compare with";
+        int[] snap = snapshot(w);
+        Vec3i sp = w.getSpawnPoint();
+        int n = 0;
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < snap.length; i++) {
+            if (snap[i] != ref[i]) {
+                if (n < 8) {
+                    int y = i % 128, z = (i / 128) % 240 - 120, x = i / 128 / 240 - 120;
+                    sb.append(" (").append(sp.x + x).append(",").append(y).append(",").append(sp.z + z).append(" ").append(ref[i]).append("->").append(snap[i]).append(")");
+                }
+                n++;
+            }
+        }
+        return n + " blocks differ, spawn " + sp.x + "," + sp.y + "," + sp.z + sb;
     }
 
     private static int[] snapshot(World w) {
