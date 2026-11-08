@@ -28,7 +28,7 @@ public final class SettingsScreen extends Screen {
         heading("Wall");
         num("Rows (restart)", "Rows of worlds on the wall", 1, 4, () -> c.rows, v -> c.rows = v);
         num("Columns (restart)", "Columns of worlds on the wall", 1, 4, () -> c.columns, v -> c.columns = v);
-        num("Background worlds", "Extra worlds generating behind the wall (about 40 MB each)", 0, 32, () -> c.backgroundWorlds, v -> c.backgroundWorlds = v);
+        num("Background worlds", "Extra worlds generating behind the wall, about 45 MB each. Lowered automatically if they don't fit in memory", 0, 32, () -> c.backgroundWorlds, v -> c.backgroundWorlds = v);
         num("Generator threads", "Worlds generating at once. Leave about 2 cores free", 1, 16, () -> c.generatorThreads, v -> c.generatorThreads = v);
         bool("Generate while playing", "Off: generation pauses while you're in a world", () -> c.generateWhilePlaying, v -> c.generateWhilePlaying = v);
         num("Preview distance", "1 = normal, 2 = short, 3 = tiny", 1, 3, () -> c.previewDistance, v -> c.previewDistance = v);

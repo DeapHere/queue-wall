@@ -169,7 +169,7 @@ public final class Config {
             w.write("# wall layout, 1 to 4 each\n");
             w.write("rows=" + rows + "\ncolumns=" + columns + "\n\n");
             w.write("# extra worlds kept generating behind the wall, so a reset is replaced straight away (0 to 32).\n# raise it if you reset the whole wall quickly and see loading screens\n");
-            w.write("# every world uses memory (roughly 40 MB each), 8 in total is fine with 2 GB, give the instance more if you raise this\n");
+            w.write("# every world uses memory (about 45 MB each). Queue Wall only generates as many as fit in the game's memory limit (-Xmx):\n# about 21 with 2 GB and a 2x2 wall, fewer with more slots or locked worlds. Give the instance more memory for more\n");
             w.write("backgroundWorlds=" + backgroundWorlds + "\n\n");
             w.write("# how many worlds generate at the same time, 1 to 16. leave about 2 cores free for the game\n");
             w.write("generatorThreads=" + generatorThreads + "\n\n");
