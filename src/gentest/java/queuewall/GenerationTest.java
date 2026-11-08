@@ -69,6 +69,7 @@ public final class GenerationTest {
                     results.put(seed, pool.submit(() -> {
                         q.generate(mc, mc.getWorldStorageSource(), queue);
                         if (!q.isReady()) throw new IllegalStateException(q.folder + " ended " + q.state);
+                        checkScheduledTicks(q.world);
                         return hash(q.world);
                     }));
                 }
@@ -158,6 +159,25 @@ public final class GenerationTest {
             }
         }
         return n + " blocks differ, spawn " + sp.x + "," + sp.y + "," + sp.z + sb;
+    }
+
+    /**
+     * The world keeps its pending block updates in two sets, which vanilla checks agree when it runs them ("TickNextTick
+     * list out of synch"). Two updates numbered the same by threads at once would leave the sets disagreeing.
+     */
+    private static void checkScheduledTicks(World w) throws ReflectiveOperationException {
+        // the HashSet declared right after the TreeSet (both private, in that order in every version)
+        int ordered = -1, all = -1;
+        java.lang.reflect.Field[] fields = World.class.getDeclaredFields();
+        for (int i = 0; i + 1 < fields.length; i++) {
+            if (fields[i].getType() != java.util.TreeSet.class) continue;
+            fields[i].setAccessible(true);
+            fields[i + 1].setAccessible(true);
+            ordered = ((java.util.Set<?>) fields[i].get(w)).size();
+            all = ((java.util.Set<?>) fields[i + 1].get(w)).size();
+        }
+        if (ordered < 0 || all < 0) throw new IllegalStateException("couldn't find the scheduled tick sets");
+        if (ordered != all) throw new IllegalStateException("scheduled block updates out of sync: " + ordered + " sorted, " + all + " in all");
     }
 
     private static int[] snapshot(World w) {

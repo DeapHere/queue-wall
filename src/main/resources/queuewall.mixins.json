@@ -23,6 +23,7 @@
     "ParticleManagerMixin",
     "ProgressRendererMixin",
     "RenderChunkMixin",
+    "ScheduledTickMixin",
     "ScreenInvoker",
     "TitleScreenMixin",
     "Vec3dMixin",
