@@ -63,7 +63,7 @@ Mouse: left click plays, right click resets, Shift + left click locks. Each can 
 | Setting | Default | Description |
 |---|---|---|
 | `rows`, `columns` | 2, 2 | Wall layout, 1 to 4 each |
-| `backgroundWorlds` | 4 | Worlds generating behind the wall (0 to 32). Raise it for fast reset-all. Each world takes about 45 MB, so Queue Wall only generates as many as fit in the game's memory limit (about 21 with 2 GB and a 2x2 wall, fewer with more slots or locked worlds) and says so in the log |
+| `backgroundWorlds` | 4 | Worlds generating behind the wall (0 to 32). Raise it for fast reset-all. Each world takes about 45 MB, so this is capped at what fits in the game's memory limit (-Xmx): 21 with 2 GB and a 2x2 wall. Fewer are generated while worlds are locked |
 | `generatorThreads` | cores minus 2, at most 3 | Worlds generated at the same time (1 to 16). Leave about 2 cores free for the game |
 | `generateWhilePlaying` | false | Keep generating in the background while in a world |
 | `previewDistance` | 1 | 1 = normal (128 blocks), 2 = short, 3 = tiny. Never farther than the in-game render distance |

@@ -123,7 +123,7 @@ public final class Config {
         }
         c.rows = clamp(i(p, "rows", c.rows), 1, 4);
         c.columns = clamp(i(p, "columns", c.columns), 1, 4);
-        c.backgroundWorlds = clamp(i(p, "backgroundWorlds", c.backgroundWorlds), 0, 32);
+        c.backgroundWorlds = clamp(i(p, "backgroundWorlds", c.backgroundWorlds), 0, maxBackgroundWorlds(c.rows * c.columns));
         c.generatorThreads = clamp(i(p, "generatorThreads", c.generatorThreads), 1, 16);
         c.generateWhilePlaying = b(p, "generateWhilePlaying", c.generateWhilePlaying);
         c.previewDistance = clamp(i(p, "previewDistance", c.previewDistance), 1, 3);
@@ -169,7 +169,9 @@ public final class Config {
             w.write("# wall layout, 1 to 4 each\n");
             w.write("rows=" + rows + "\ncolumns=" + columns + "\n\n");
             w.write("# extra worlds kept generating behind the wall, so a reset is replaced straight away (0 to 32).\n# raise it if you reset the whole wall quickly and see loading screens\n");
-            w.write("# every world uses memory (about 45 MB each). Queue Wall only generates as many as fit in the game's memory limit (-Xmx):\n# about 21 with 2 GB and a 2x2 wall, fewer with more slots or locked worlds. Give the instance more memory for more\n");
+            w.write("# every world uses memory (about 45 MB each), so this is capped at what fits in the game's memory limit (-Xmx): "
+                    + maxBackgroundWorlds(rows * columns) + " here,\n# with " + (Runtime.getRuntime().maxMemory() >> 20)
+                    + " MB and this wall, and fewer while worlds are locked. Give the instance more memory for more\n");
             w.write("backgroundWorlds=" + backgroundWorlds + "\n\n");
             w.write("# how many worlds generate at the same time, 1 to 16. leave about 2 cores free for the game\n");
             w.write("generatorThreads=" + generatorThreads + "\n\n");
@@ -287,6 +289,25 @@ public final class Config {
         if (!lockedRow) return 0;
         if (lockedRows > 0 && lockedColumns > 0) return lockedRows * lockedColumns;
         return lockedMax;
+    }
+
+    // every queued world keeps its 17x17 spawn chunks in memory: about 45 MB each, measured on 1.0
+    private static final long WORLD_BYTES = 48L << 20;
+    // left for the game itself and the world being played: a quarter of the memory limit plus 300 MB
+    private static final long RESERVE_FIXED = 300L << 20;
+
+    /** How many queued worlds (wall, background and locked together) fit in the game's memory limit (-Xmx). */
+    static int worldsThatFit() {
+        long max = Runtime.getRuntime().maxMemory();
+        return (int) Math.max(0, (max - max / 4 - RESERVE_FIXED) / WORLD_BYTES);
+    }
+
+    /**
+     * The most background worlds that fit in memory next to a wall of this many slots, 0 to 32: about 21 with 2 GB
+     * and a 2x2 wall. Too many worlds held at once otherwise ends in an out of memory crash.
+     */
+    public static int maxBackgroundWorlds(int slots) {
+        return clamp(worldsThatFit() - slots, 0, 32);
     }
 
     private static int clamp(int v, int lo, int hi) {

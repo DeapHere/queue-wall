@@ -28,7 +28,9 @@ public final class SettingsScreen extends Screen {
         heading("Wall");
         num("Rows (restart)", "Rows of worlds on the wall", 1, 4, () -> c.rows, v -> c.rows = v);
         num("Columns (restart)", "Columns of worlds on the wall", 1, 4, () -> c.columns, v -> c.columns = v);
-        num("Background worlds", "Extra worlds generating behind the wall, about 45 MB each. Lowered automatically if they don't fit in memory", 0, 32, () -> c.backgroundWorlds, v -> c.backgroundWorlds = v);
+        int bgMax = Config.maxBackgroundWorlds(c.rows * c.columns);
+        num("Background worlds", "Extra worlds generating behind the wall, about 45 MB each. Up to " + bgMax + " fit in this game's "
+                + (Runtime.getRuntime().maxMemory() >> 20) + " MB of memory", 0, bgMax, () -> c.backgroundWorlds, v -> c.backgroundWorlds = v);
         num("Generator threads", "Worlds generating at once. Leave about 2 cores free", 1, 16, () -> c.generatorThreads, v -> c.generatorThreads = v);
         bool("Generate while playing", "Off: generation pauses while you're in a world", () -> c.generateWhilePlaying, v -> c.generateWhilePlaying = v);
         num("Preview distance", "1 = normal, 2 = short, 3 = tiny", 1, 3, () -> c.previewDistance, v -> c.previewDistance = v);
@@ -82,6 +84,8 @@ public final class SettingsScreen extends Screen {
     protected void buttonClicked(ButtonWidget button) {
         if (!button.active) return;
         if (button.id == DONE) {
+            // rows or columns may have changed, and a bigger wall leaves room for fewer background worlds
+            c.backgroundWorlds = Math.min(c.backgroundWorlds, Config.maxBackgroundWorlds(c.rows * c.columns));
             c.writeFile();
             QueueWall.applySettingsScreen();
             this.minecraft.openScreen(parent);

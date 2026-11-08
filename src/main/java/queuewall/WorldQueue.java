@@ -176,24 +176,18 @@ public final class WorldQueue {
         }
     }
 
-    // every queued world keeps its 17x17 spawn chunks in memory: about 45 MB each, measured on 1.0
-    private static final long WORLD_BYTES = 48L << 20;
-    // left for the game itself and the world being played: a quarter of the memory limit plus 300 MB
-    private static final long RESERVE_FIXED = 300L << 20;
     private int loggedLimit = -1;
 
     /**
-     * backgroundWorlds, lowered when the worlds wouldn't fit in the game's memory limit (-Xmx). Too many worlds held at
-     * once otherwise ends in an out of memory crash. The wall's own slots and locked worlds always stay.
+     * backgroundWorlds, lowered further while locked worlds take up memory (Config.maxBackgroundWorlds already keeps
+     * the setting within what fits next to the wall). The wall's own slots and locked worlds always stay.
      */
     int backgroundLimit() {
-        long max = Runtime.getRuntime().maxMemory();
-        long usable = max - max / 4 - RESERVE_FIXED;
-        int fit = (int) Math.max(0, usable / WORLD_BYTES) - slots.length - locked.size();
-        int limit = Math.max(0, Math.min(cfg.backgroundWorlds, fit));
+        int limit = Math.min(cfg.backgroundWorlds, Config.worldsThatFit() - slots.length - locked.size());
+        limit = Math.max(0, limit);
         if (limit < cfg.backgroundWorlds && limit != loggedLimit) {
-            QueueWall.log("only " + limit + " of " + cfg.backgroundWorlds + " background worlds fit in " + (max >> 20)
-                    + " MB of memory; give the game more memory (-Xmx) for more");
+            QueueWall.log("only " + limit + " of " + cfg.backgroundWorlds + " background worlds fit in memory next to "
+                    + locked.size() + " locked worlds; give the game more memory (-Xmx) for more");
         }
         loggedLimit = limit < cfg.backgroundWorlds ? limit : -1;
         return limit;
