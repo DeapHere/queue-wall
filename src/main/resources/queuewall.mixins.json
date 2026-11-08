@@ -9,6 +9,7 @@
     "ChunkCacheMixin",
     "ChunkGeneratorMixin",
     "DragonEggBlockMixin",
+    "EntityMixin",
     "FallingBlockMixin",
     "FeatureDecoratorMixin",
     "FlowingLiquidBlockMixin",
